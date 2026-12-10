@@ -83,5 +83,57 @@ class SimulationTests(unittest.TestCase):
             self.assertIn("gain_10k", metrics)
 
 
+class IncludeTests(unittest.TestCase):
+    """.include / .lib 모델 파일 처리 (4단계: 팀원 회로의 부품 모델)"""
+
+    NETLIST = """* include test
+{inc}
+V1 in 0 DC {{{{V}}}}
+R1 in a 1k
+D1 a 0 DTEST
+.dc V1 0 {{{{V}}}} 0.1
+.save v(a)
+.meas dc va FIND v(a) AT=2.5
+.end
+"""
+
+    def _run(self, inc_line, files, compat=None):
+        with tempfile.TemporaryDirectory(prefix="회로 test ") as tmp:
+            tmp = Path(tmp)
+            for rel, body in files.items():
+                (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+                (tmp / rel).write_text(body, encoding="utf-8")
+            template = tmp / "t.cir"
+            template.write_text(self.NETLIST.format(inc=inc_line), encoding="utf-8")
+            metrics, output = spice_runner.run_simulation(template, {"V": 5}, compat=compat)
+            return metrics, output
+
+    MODEL = ".model DTEST D(Is=1e-14 Rs=0.1)\n"
+
+    @unittest.skipUnless(shutil.which("ngspice"), "ngspice not installed")
+    def test_relative_include(self):
+        m, out = self._run(".include models/d.lib", {"models/d.lib": self.MODEL})
+        self.assertAlmostEqual(m.get("va", 0), 0.6709, places=3, msg=out)
+
+    @unittest.skipUnless(shutil.which("ngspice"), "ngspice not installed")
+    def test_lib_section_with_space_and_korean_path(self):
+        lib = ".lib TT\n" + self.MODEL + ".endl TT\n"
+        m, out = self._run('.lib "모델 폴더/c.lib" TT', {"모델 폴더/c.lib": lib})
+        self.assertIn("va", m, out)
+
+    @unittest.skipUnless(shutil.which("ngspice"), "ngspice not installed")
+    def test_nested_include(self):
+        m, out = self._run(".include models/outer.lib",
+                           {"models/outer.lib": ".include sub/inner.mod\n",
+                            "models/sub/inner.mod": self.MODEL})
+        self.assertIn("va", m, out)
+
+    @unittest.skipUnless(shutil.which("ngspice"), "ngspice not installed")
+    def test_pspice_compat_mode(self):
+        m, out = self._run(".include models/d.lib", {"models/d.lib": self.MODEL}, compat="psa")
+        self.assertIn("va", m, out)
+        self.assertIn("Compatibility modes selected", out)
+
+
 if __name__ == "__main__":
     unittest.main()

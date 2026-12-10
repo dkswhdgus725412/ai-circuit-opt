@@ -1,0 +1,33 @@
+* ============================================================
+* 새 회로 템플릿 (이 파일을 복사해서 이름 바꿔 쓰기)
+*   예: circuits/motor_hbridge.cir
+*
+* 변수 목록 (Python이 채워 넣음) - 이름, 단위, 의미를 적어두기
+*   {{RG}}    게이트 저항 [ohm]
+*   {{FPWM}}  PWM 주파수 [Hz]
+* ============================================================
+
+* 1. 부품 모델 불러오기
+*    모델 파일은 circuits/models/ 에 넣고 이 파일 기준 상대경로로 쓴다.
+*    PSpice(OrCAD)에서 가져온 모델이면 _spec.py 에서 compat="psa" 로 설정
+* .include models/부품이름.lib
+
+* 2. 바꿀 값은 .param 으로 한 번 받고, 회로에서는 이름으로 쓴다
+.param Rg={{RG}} fpwm={{FPWM}}
+
+* 3. 회로 본체 (팀원 넷리스트를 여기에 붙여넣고, 바꿀 값만 위 이름으로 교체)
+*    예) R5 g1 gate 10   ->   R5 g1 gate {Rg}
+
+
+* 4. 해석: 과도해석이면 정상상태가 될 만큼 충분히 길게
+* .tran 10n 2m 0 10n
+
+* 5. 측정에 쓰는 노드/전류는 꼭 저장 (batch 모드에서 필수)
+*    전류는 전압원에 흐르는 전류로 측정: i(Vsense)
+* .save v(out) i(Vsense)
+
+* 6. 평가 값은 전부 .meas 로 뽑기 (정상상태 구간만)
+* .meas tran vavg AVG v(out)       FROM=1.5m TO=2m
+* .meas tran imax MAX i(Vsense)    FROM=1.5m TO=2m
+
+.end

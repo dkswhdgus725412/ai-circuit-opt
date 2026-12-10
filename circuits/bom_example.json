@@ -1,0 +1,90 @@
+{
+  "name": "18650 1S + 소형 DC모터 하프브리지 (예시 BOM, 팀 임시 스펙 기준)",
+  "_note": "값은 데이터시트에서 그대로 옮겨 적는다. 단위는 SI (V, A, ohm, F, H, s, Hz). 실제 부품이 정해지면 숫자만 바꾸면 됨",
+
+  "battery": {
+    "_note": "18650 Li-ion 2600 mAh 1셀",
+    "vocv_nominal": 3.7,
+    "rint": 0.05,
+    "v_charge_max": 4.20,
+    "i_charge_max": 2.6,
+    "i_discharge_max": 5.2
+  },
+
+  "bus_capacitor": {
+    "c": 220e-6,
+    "esr": 0.01
+  },
+
+  "mosfet": {
+    "_note": "로직레벨 20V N-MOSFET 일반값. 제조사 SPICE 모델이 있으면 spice_model 에 {\"file\": \"models/xxx.lib\", \"name\": \"부품명\", \"subckt\": true} 로 적는다",
+    "vds_max": 20,
+    "vgs_max": 12,
+    "vth": 1.5,
+    "rds_on": 0.012,
+    "rds_on_at_vgs": 4.5,
+    "ciss": 1.3e-9,
+    "crss": 0.15e-9,
+    "coss": 0.25e-9,
+    "body_diode_vf": 0.75,
+    "trr": 20e-9,
+    "id_pulse_max": 30,
+    "spice_model": null
+  },
+
+  "motor": {
+    "_note": "소형 브러시 DC 모터: 권선저항, 인덕턴스, 최대 전류",
+    "r": 0.25,
+    "l": 200e-6,
+    "i_max": 4.0
+  },
+
+  "gate_driver": {
+    "_note": "제어기(MCU + 게이트 드라이버)에서 바꿀 수 있는 설정 범위",
+    "vdrv": 5.0,
+    "rg_min": 2,
+    "rg_max": 47,
+    "dt_min": 10e-9,
+    "dt_max": 1e-6,
+    "fsw_min": 5e3,
+    "fsw_max": 100e3
+  },
+
+  "operating_points": {
+    "drive": {
+      "_note": "구동: 역기전력 2 V (중간 속도), 모터 전류 2 A (토크 요구)",
+      "emf": 2.0,
+      "i_motor": 2.0
+    },
+    "regen": {
+      "_note": "회생: 역기전력 3 V (고속에서 강하게 제동, 제동 요구 4 A). 배터리 거의 충전된 상태(OCV 4.0 V)가 가장 까다로운 조건. 회생으로 못 받는 제동력은 마찰 브레이크가 담당",
+      "emf": 3.0,
+      "vocv": 4.0,
+      "i_brake_min": 0.5,
+      "i_brake_demand": 4.0
+    }
+  },
+
+  "baseline_settings": {
+    "_note": "사람이 흔히 쓰는 보수적인 기본 설정 (AI와 비교할 기준). i_brake: 회생으로 받는 제동 전류를 보수적으로 1 A 로 제한",
+    "fsw": 20e3,
+    "dt": 500e-9,
+    "rg": 10,
+    "i_brake": 1.0
+  },
+
+  "constraints": {
+    "_note": "inaudible: PWM 20 kHz 이상 강제 (소음). current_margin: 전류 한계에 남겨둘 안전 여유 (0.1 = 10 %)",
+    "inaudible": false,
+    "current_margin": 0.10
+  },
+
+  "stress_test": {
+    "_note": "찾은 설정을 더 가혹한 조건에서 다시 검사 (오버클럭 후 안정성 테스트와 같은 역할)",
+    "motor_r_scale": 1.3,
+    "regen_vocv": 4.15,
+    "drive_vocv": 3.3
+  },
+
+  "simulator_compat": null
+}
